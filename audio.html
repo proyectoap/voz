@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grabar Audio con MediaRecorder API</title>
+</head>
+<body>
+    <h1>Encuesta de Voz</h1>
+    <button id="start-recording">Iniciar Grabación</button>
+    <button id="stop-recording" disabled>Detener Grabación</button>
+    <button id="play-recording" disabled>Reproducir Grabación</button>
+    <p id="status">Estado: Esperando grabar...</p>
+
+    <audio id="audio-player" controls></audio>
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+        let audioBlob;
+        let audioUrl;
+        let audioPlayer = document.getElementById('audio-player');
+        let startButton = document.getElementById('start-recording');
+        let stopButton = document.getElementById('stop-recording');
+        let playButton = document.getElementById('play-recording');
+        let status = document.getElementById('status');
+
+        // Pedir permiso para usar el micrófono
+        navigator.mediaDevices.getUserMedia({ audio: true })
+            .then(stream => {
+                mediaRecorder = new MediaRecorder(stream);
+
+                // Almacenar los fragmentos de audio grabados
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+
+                // Cuando la grabación termine, procesar el audio grabado
+                mediaRecorder.onstop = () => {
+                    audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    audioUrl = URL.createObjectURL(audioBlob);
+                    audioPlayer.src = audioUrl;
+                    audioChunks = [];  // Limpiar los fragmentos para la próxima grabación
+                    status.innerText = "Estado: Grabación completada.";
+                };
+
+                // Habilitar los botones una vez que el micrófono está listo
+                startButton.onclick = () => {
+                    mediaRecorder.start();
+                    startButton.disabled = true;
+                    stopButton.disabled = false;
+                    playButton.disabled = true;
+                    status.innerText = "Estado: Grabando...";
+                };
+
+                stopButton.onclick = () => {
+                    mediaRecorder.stop();
+                    startButton.disabled = false;
+                    stopButton.disabled = true;
+                    playButton.disabled = false;
+                };
+
+                playButton.onclick = () => {
+                    audioPlayer.play();
+                };
+            })
+            .catch(error => {
+                status.innerText = "No se pudo acceder al micrófono.";
+                console.error(error);
+            });
+    </script>
+</body>
+</html>
